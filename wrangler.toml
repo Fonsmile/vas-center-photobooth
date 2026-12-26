@@ -1,0 +1,7 @@
+name = "vas-center-photobooth"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "dist"
+
+# Cloudflare Pages Free Tier Configuration
+# Set GDRIVE_BRIDGE_URL in Cloudflare Dashboard -> Pages -> Settings -> Environment variables
+# Optional: Bind a Free Tier KV namespace named VAS_SESSIONS for ultra-fast <15ms edge metadata cache.

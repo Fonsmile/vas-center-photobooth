@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="description" content="VAS Center Photo Booth — Vascular & Interventional Specialty" />
+  <meta name="theme-color" content="#E6E9EF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="VAS Booth" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/vas-icon.svg" />
+  <link rel="apple-touch-icon" href="/vas-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <title>VAS CENTER™ — Photo Booth</title>
+  <link rel="stylesheet" href="/src/styles/index.css" />
+</head>
+<body>
+  <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+
+  <div id="app-shell" class="app-shell">
+    <!-- Minimal Functional Top Bar -->
+    <header class="topbar" role="banner">
+      <div class="brand-lockup" id="brand-header">
+        <div class="brand-emblem-well" aria-hidden="true">
+          <svg class="vas-logo-svg" viewBox="0 0 120 120" width="32" height="32">
+            <g transform="translate(60,60)" fill="none" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round">
+              <g transform="rotate(-126)"><path d="M -16 37 L 0 12 L 16 37" stroke="#05887B"/></g>
+              <g transform="rotate(-54)"><path d="M -16 37 L 0 12 L 16 37" stroke="#05887B"/></g>
+              <g transform="rotate(18)"><path d="M -16 37 L 0 12 L 16 37" stroke="#05887B"/></g>
+              <g transform="rotate(162)"><path d="M -16 37 L 0 12 L 16 37" stroke="#05887B"/></g>
+              <g transform="rotate(90)"><path d="M -16 37 L 0 12 L 16 37" stroke="#D4B554"/></g>
+            </g>
+          </svg>
+        </div>
+        <div class="brand-titles">
+          <h1 class="brand-name">VAS CENTER<span class="brand-tm">™</span></h1>
+          <span class="brand-sub">Precision for Perfection</span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Countdown Timer Selector -->
+        <div class="neu-segmented" role="group" aria-label="เวลานับถอยหลัง">
+          <button type="button" id="timer-3s" class="seg-btn active" data-timer="3">3 วิ</button>
+          <button type="button" id="timer-5s" class="seg-btn" data-timer="5">5 วิ</button>
+        </div>
+
+        <!-- Studio Optical Filter Selector -->
+        <div class="neu-segmented" role="group" aria-label="โทนแสง">
+          <button type="button" id="filter-natural" class="seg-btn active" data-filter="natural">ปกติ</button>
+          <button type="button" id="filter-glow" class="seg-btn" data-filter="glow">โกลว์</button>
+          <button type="button" id="filter-mono" class="seg-btn" data-filter="mono">ขาวดำ</button>
+        </div>
+
+        <!-- Flip Camera Button (iPad Front/Back) -->
+        <button type="button" id="btn-flip-camera" class="neu-icon-btn" aria-label="สลับกล้อง" title="สลับกล้อง">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 11A8.1 8.1 0 0 0 4.5 9M4 5v4h4"/>
+            <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>
+          </svg>
+        </button>
+
+        <!-- Sound Chime Toggle -->
+        <button type="button" id="btn-sound-toggle" class="neu-icon-btn active" aria-label="เสียงชัตเตอร์" title="เสียงชัตเตอร์">
+          <svg id="icon-sound-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Kiosk Workspace -->
+    <main class="kiosk-workspace">
+      <!-- Left / Upper Stage: Camera Viewfinder OR 2x2 Framed Live Motion Preview -->
+      <section class="stage-column" aria-label="จอภาพ">
+        <div class="neu-stage-well" id="stage-well">
+          <!-- Mode A: Live Camera Viewfinder + 4 Mini Slot Strip -->
+          <div id="camera-stage" class="camera-stage">
+            <div class="viewfinder-wrap" id="viewfinder-wrap">
+              <video id="camera-video" playsinline muted autoplay></video>
+              <canvas id="camera-fallback-canvas" class="camera-fallback-canvas hidden"></canvas>
+
+              <!-- Subtle Optical Framing Guides -->
+              <div class="viewfinder-guides" aria-hidden="true">
+                <span class="guide-corner tl"></span>
+                <span class="guide-corner tr"></span>
+                <span class="guide-corner bl"></span>
+                <span class="guide-corner br"></span>
+              </div>
+
+              <!-- Active Shot Badge -->
+              <div id="shot-badge" class="shot-badge hidden">1 / 4</div>
+
+              <!-- Large Countdown Overlay -->
+              <div id="countdown-overlay" class="countdown-overlay hidden" aria-live="assertive">
+                <span id="countdown-number" class="countdown-number">3</span>
+              </div>
+            </div>
+
+            <!-- Live 4-Slot Progress Rail -->
+            <div class="slot-rail" id="slot-rail" aria-label="ภาพทั้ง 4 ช่อง">
+              <div class="slot-thumb" data-slot="0"><span class="slot-index">1</span><canvas id="thumb-canvas-0"></canvas></div>
+              <div class="slot-thumb" data-slot="1"><span class="slot-index">2</span><canvas id="thumb-canvas-1"></canvas></div>
+              <div class="slot-thumb" data-slot="2"><span class="slot-index">3</span><canvas id="thumb-canvas-2"></canvas></div>
+              <div class="slot-thumb" data-slot="3"><span class="slot-index">4</span><canvas id="thumb-canvas-3"></canvas></div>
+            </div>
+          </div>
+
+          <!-- Mode B: 2x2 VAS Framed Live Motion Result Preview -->
+          <div id="preview-stage" class="preview-stage hidden">
+            <div class="framed-canvas-container" id="framed-canvas-container">
+              <canvas id="preview-frame-canvas" width="800" height="1200"></canvas>
+              <!-- Invisible Touch Hotspots over the 4 slots for 1-Tap Single-Slot Retake -->
+              <div class="retake-hotspots" id="retake-hotspots">
+                <button type="button" class="slot-retake-zone" id="retake-slot-0" data-slot="0" aria-label="ถ่ายซ้ำช่อง 1">
+                  <span class="retake-pill">↻ 1</span>
+                </button>
+                <button type="button" class="slot-retake-zone" id="retake-slot-1" data-slot="1" aria-label="ถ่ายซ้ำช่อง 2">
+                  <span class="retake-pill">↻ 2</span>
+                </button>
+                <button type="button" class="slot-retake-zone" id="retake-slot-2" data-slot="2" aria-label="ถ่ายซ้ำช่อง 3">
+                  <span class="retake-pill">↻ 3</span>
+                </button>
+                <button type="button" class="slot-retake-zone" id="retake-slot-3" data-slot="3" aria-label="ถ่ายซ้ำช่อง 4">
+                  <span class="retake-pill">↻ 4</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right / Lower Console: 4 VAS Frame Tones & Primary Tactile CTA -->
+      <aside class="console-column" aria-label="แผงควบคุม">
+        <div class="neu-panel">
+          <div class="panel-header">
+            <span class="panel-label">โทนกรอบ</span>
+            <div class="led-dots" id="led-dots" aria-hidden="true">
+              <span class="led-dot" data-led="0"></span>
+              <span class="led-dot" data-led="1"></span>
+              <span class="led-dot" data-led="2"></span>
+              <span class="led-dot" data-led="3"></span>
+            </div>
+          </div>
+
+          <!-- 4 VAS Frame Tone Buttons -->
+          <div class="tone-grid" role="radiogroup" aria-label="เลือกโทนกรอบ VAS">
+            <button type="button" id="tone-emerald" class="neu-tone-btn active" data-tone="emerald" role="radio" aria-checked="true">
+              <span class="tone-swatch swatch-emerald">
+                <span class="swatch-accent"></span>
+              </span>
+              <span class="tone-name">Emerald</span>
+            </button>
+
+            <button type="button" id="tone-ivory" class="neu-tone-btn" data-tone="ivory" role="radio" aria-checked="false">
+              <span class="tone-swatch swatch-ivory">
+                <span class="swatch-accent"></span>
+              </span>
+              <span class="tone-name">Ivory</span>
+            </button>
+
+            <button type="button" id="tone-aqua" class="neu-tone-btn" data-tone="aqua" role="radio" aria-checked="false">
+              <span class="tone-swatch swatch-aqua">
+                <span class="swatch-accent"></span>
+              </span>
+              <span class="tone-name">Aqua</span>
+            </button>
+
+            <button type="button" id="tone-midnight" class="neu-tone-btn" data-tone="midnight" role="radio" aria-checked="false">
+              <span class="tone-swatch swatch-midnight">
+                <span class="swatch-accent"></span>
+              </span>
+              <span class="tone-name">Midnight</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons Area -->
+        <div class="action-dock">
+          <!-- State 1: Shoot 4-Cut Primary CTA (Contrast >= 4.4:1 against #E6E9EF) -->
+          <button type="button" id="btn-shoot" class="btn-primary-vas">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+              <circle cx="12" cy="13" r="3.5"/>
+            </svg>
+            <span id="btn-shoot-label">ถ่ายภาพ</span>
+          </button>
+
+          <!-- State 2: Unified Single Save Button (JPG + Live Motion GIF + Instant QR) & Retake -->
+          <div id="post-shoot-actions" class="post-shoot-actions hidden">
+            <button type="button" id="btn-save-qr" class="btn-primary-vas">
+              <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 19h2M19 14v2"/>
+              </svg>
+              <span id="btn-save-label">บันทึก &amp; รับ QR</span>
+            </button>
+
+            <button type="button" id="btn-retake-all" class="btn-secondary-neu">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+              </svg>
+              <span>ถ่ายใหม่</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Instant Self-Scan QR Modal (Appears in < 50ms via Cloudflare Pickup URL + Background Drive Sync) -->
+  <div id="qr-modal" class="qr-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="neu-qr-dialog">
+      <div class="qr-dialog-preview">
+        <canvas id="qr-mini-preview-canvas" width="400" height="600"></canvas>
+      </div>
+
+      <div class="qr-dialog-main">
+        <h2 id="qr-modal-title" class="qr-title">สแกนรับรูป JPG &amp; GIF</h2>
+
+        <div class="neu-qr-pad">
+          <canvas id="qr-code-canvas" width="256" height="256"></canvas>
+        </div>
+
+        <div id="drive-sync-badge" class="drive-sync-badge syncing" aria-live="polite">
+          <span class="sync-dot"></span>
+          <span id="drive-sync-text">กำลังซิงก์ Google Drive...</span>
+        </div>
+
+        <div class="qr-dialog-actions">
+          <button type="button" id="btn-extend-qr" class="btn-secondary-neu btn-compact">+30 วิ</button>
+          <button type="button" id="btn-finish-session" class="btn-primary-vas btn-finish">
+            <span id="btn-finish-label">เสร็จสิ้น (60)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

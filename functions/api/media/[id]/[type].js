@@ -1,0 +1,56 @@
+/**
+ * Cloudflare Pages Function — GET /api/media/[id]/[type]
+ * Streams the JPG or Live Motion GIF directly from Google Drive storage through Cloudflare's Free Edge Cache
+ * so iPhone & Android guests get instant rendering and native 1-tap Camera Roll Share Sheet saving.
+ */
+
+async function resolveSessionMeta(env, sessionId) {
+  if (env.VAS_SESSIONS) {
+    const cached = await env.VAS_SESSIONS.get(`session:${sessionId}`, 'json');
+    if (cached && cached.status === 'ready') return cached;
+  }
+  if (env.GDRIVE_BRIDGE_URL) {
+    const url = new URL(env.GDRIVE_BRIDGE_URL);
+    url.searchParams.set('action', 'status');
+    url.searchParams.set('sessionId', sessionId);
+    const res = await fetch(url.toString());
+    const data = await res.json();
+    if (data && data.status === 'ready') return data;
+  }
+  return null;
+}
+
+export async function onRequestGet(context) {
+  const { request, env, params } = context;
+  const sessionId = String(params.id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  const type = params.type === 'gif' ? 'gif' : 'jpg';
+
+  const cache = caches.default;
+  const cacheKey = new Request(new URL(request.url).toString(), { method: 'GET' });
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit;
+
+  const meta = await resolveSessionMeta(env, sessionId);
+  const fileId = type === 'gif' ? meta?.gifFileId : meta?.jpgFileId;
+  if (!fileId) {
+    return new Response('Media still syncing', { status: 404 });
+  }
+
+  const driveDownloadUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+  const upstream = await fetch(driveDownloadUrl, { redirect: 'follow' });
+  if (!upstream.ok) {
+    return new Response('Upstream Google Drive fetch failed', { status: 502 });
+  }
+
+  const mimeType = type === 'gif' ? 'image/gif' : 'image/jpeg';
+  const response = new Response(upstream.body, {
+    headers: {
+      'Content-Type': mimeType,
+      'Content-Disposition': `inline; filename="${sessionId}.${type}"`,
+      'Cache-Control': 'public, max-age=604800, immutable'
+    }
+  });
+
+  context.waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
+}

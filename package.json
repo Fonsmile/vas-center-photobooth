@@ -1,0 +1,21 @@
+{
+  "name": "vas-center-photobooth",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VAS Center Launch & Clinic Photo Booth — iPad Self-Service Neumorphic Kiosk on Cloudflare Pages + Google Drive",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "node server.js",
+    "start": "npm run build && node server.js",
+    "cf:deploy": "npm run build && npx wrangler pages deploy dist --project-name=vas-center-photobooth"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}
