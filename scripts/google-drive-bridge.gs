@@ -1,23 +1,31 @@
 /**
  * VAS CENTER™ PHOTO BOOTH — Google Drive Storage Bridge (Google Apps Script)
  * -------------------------------------------------------------------------
- * วิธีติดตั้ง (ใช้เวลาเพียง 1 นาที ฟรี 100% และโทเคนไม่หมดอายุระหว่างงาน):
- * 1. เปิด https://script.google.com ด้วยบัญชี Google Drive ของคลินิก
- * 2. กด "New Project" ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดไฟล์นี้ลงไป
- * 3. กดปุ่ม "Deploy" (มุมขวาบน) -> "New deployment"
- * 4. เลือกชนิด (Select type) เป็น "Web app":
- *    - Execute as: "Me" (บัญชี Google Drive ของคลินิก)
+ * ล็อกโฟลเดอร์ปลายทางเรียบร้อยแล้ว:
+ *   ชื่อโฟลเดอร์: VAS_PhotoBooth
+ *   Folder ID:   10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC
+ *   ลิงก์:        https://drive.google.com/drive/folders/10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC
+ *
+ * วิธีเปิดใช้งาน (1 นาที ฟรี 100% โทเคนไม่หมดอายุระหว่างงาน):
+ * 1. เปิด https://script.google.com ด้วยบัญชี tansita.koki@gmail.com
+ * 2. กด "New project" ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดนี้ลงไป กดบันทึก
+ * 3. กด "Deploy" (มุมขวาบน) -> "New deployment" -> เลือกชนิด "Web app"
+ *    - Execute as: "Me (tansita.koki@gmail.com)"
  *    - Who has access: "Anyone"
- * 5. กด Deploy แล้วคัดลอก Web App URL (https://script.google.com/macros/s/.../exec)
- *    ไปใส่ใน Cloudflare Pages -> Settings -> Environment Variables ชื่อ GDRIVE_BRIDGE_URL
+ * 4. กด Deploy แล้วคัดลอก Web App URL (https://script.google.com/macros/s/.../exec) ส่งกลับมาให้ผมได้เลยครับ
  */
 
+const ROOT_FOLDER_ID = '10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC';
 const ROOT_FOLDER_NAME = 'VAS_PhotoBooth';
 
-function getOrCreateRootFolder() {
-  const iter = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
-  if (iter.hasNext()) return iter.next();
-  return DriveApp.createFolder(ROOT_FOLDER_NAME);
+function getTargetRootFolder() {
+  try {
+    return DriveApp.getFolderById(ROOT_FOLDER_ID);
+  } catch (err) {
+    const iter = DriveApp.getFoldersByName(ROOT_FOLDER_NAME);
+    if (iter.hasNext()) return iter.next();
+    return DriveApp.createFolder(ROOT_FOLDER_NAME);
+  }
 }
 
 function jsonOut(obj) {
@@ -32,7 +40,7 @@ function doPost(e) {
       return jsonOut({ ok: false, error: 'Missing required fields' });
     }
 
-    const root = getOrCreateRootFolder();
+    const root = getTargetRootFolder();
     const sessionFolder = root.createFolder(sessionId);
 
     const jpgBlob = Utilities.newBlob(Utilities.base64Decode(body.jpgBase64), 'image/jpeg', sessionId + '.jpg');
@@ -62,9 +70,9 @@ function doPost(e) {
 function doGet(e) {
   try {
     const sessionId = String((e.parameter && e.parameter.sessionId) || '').replace(/[^a-zA-Z0-9_-]/g, '');
-    if (!sessionId) return jsonOut({ status: 'not_found' });
+    if (!sessionId) return jsonOut({ ok: true, status: 'alive', rootFolderId: ROOT_FOLDER_ID });
 
-    const root = getOrCreateRootFolder();
+    const root = getTargetRootFolder();
     const subIter = root.getFoldersByName(sessionId);
     if (!subIter.hasNext()) {
       return jsonOut({ status: 'uploading', sessionId: sessionId });

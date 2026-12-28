@@ -137,7 +137,7 @@ export async function onRequestPost(context) {
         body: JSON.stringify({
           name: sessionId,
           mimeType: 'application/vnd.google-apps.folder',
-          parents: env.GDRIVE_ROOT_FOLDER_ID ? [env.GDRIVE_ROOT_FOLDER_ID] : undefined
+          parents: [env.GDRIVE_ROOT_FOLDER_ID || '10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC']
         })
       });
       const folder = await folderRes.json();

@@ -28,7 +28,7 @@ app.use((req, _res, next) => {
 
 // In-memory fast session registry (mirrors Cloudflare KV)
 const sessionStore = new Map();
-let cachedDriveRootFolderId = null;
+let cachedDriveRootFolderId = process.env.GDRIVE_ROOT_FOLDER_ID || '10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC';
 
 function extractDriveId(jsonStr, rawOut = '') {
   try {

@@ -507,11 +507,19 @@ async function handleSaveAndShowInstantQr() {
       gifBase64
     });
 
-    // Upload to Cloudflare Function / Server -> Google Drive with 3x resilience retry
+    // Upload to Cloudflare Function / Server -> Google Drive (or Direct Bridge on static hosts)
+    const directBridgeUrl =
+      localStorage.getItem('vas_gdrive_bridge_url') ||
+      import.meta.env.VITE_GDRIVE_BRIDGE_URL ||
+      '';
+    const cleanJpg = jpgBase64.includes(',') ? jpgBase64.split(',')[1] : jpgBase64;
+    const cleanGif = gifBase64.includes(',') ? gifBase64.split(',')[1] : gifBase64;
+
     let uploaded = null;
     let lastErr = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
+        let data = null;
         const res = await fetch('/api/save-session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -523,9 +531,37 @@ async function handleSaveAndShowInstantQr() {
             gifBase64
           })
         });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+
+        if (res.ok) {
+          data = await res.json();
+        } else if (directBridgeUrl) {
+          // Static HTTPS host mode (e.g., GitHub Pages): post text/plain directly to Google Apps Script (no CORS preflight)
+          const bRes = await fetch(directBridgeUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'upload',
+              sessionId,
+              jpgBase64: cleanJpg,
+              gifBase64: cleanGif
+            })
+          });
+          data = await bRes.json();
+          if (data?.ok && data?.folderUrl) {
+            await QRCode.toCanvas(qrCodeCanvas, data.folderUrl, {
+              width: 240,
+              margin: 1,
+              errorCorrectionLevel: 'M',
+              color: { dark: '#112E30', light: '#FFFFFF' }
+            });
+          }
+        } else {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.error || `HTTP ${res.status}`);
+        }
+
+        if (!data?.ok) {
+          throw new Error(data?.error || 'Upload failed');
         }
         uploaded = data;
         break;
