@@ -9,8 +9,11 @@ async function resolveSessionMeta(env, sessionId) {
     const cached = await env.VAS_SESSIONS.get(`session:${sessionId}`, 'json');
     if (cached && cached.status === 'ready') return cached;
   }
-  if (env.GDRIVE_BRIDGE_URL) {
-    const url = new URL(env.GDRIVE_BRIDGE_URL);
+  const bridgeUrl =
+    env.GDRIVE_BRIDGE_URL ||
+    'https://script.google.com/macros/s/AKfycbwf3Zr6q8uTrK3wp7WEvRc1YnaBDW1p9bHVEE-6XNtxjIhCKwCEYm3j66P6VX2VAX95/exec';
+  if (bridgeUrl) {
+    const url = new URL(bridgeUrl);
     url.searchParams.set('action', 'status');
     url.searchParams.set('sessionId', sessionId);
     const res = await fetch(url.toString());

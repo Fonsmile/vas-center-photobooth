@@ -101,10 +101,13 @@ export async function onRequestPost(context) {
     }
 
     let driveMeta = null;
+    const bridgeUrl =
+      env.GDRIVE_BRIDGE_URL ||
+      'https://script.google.com/macros/s/AKfycbwf3Zr6q8uTrK3wp7WEvRc1YnaBDW1p9bHVEE-6XNtxjIhCKwCEYm3j66P6VX2VAX95/exec';
 
     // 2. Permanent Storage on Clinic's Google Drive
-    if (env.GDRIVE_BRIDGE_URL) {
-      const bridgeRes = await fetch(env.GDRIVE_BRIDGE_URL, {
+    if (bridgeUrl) {
+      const bridgeRes = await fetch(bridgeUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

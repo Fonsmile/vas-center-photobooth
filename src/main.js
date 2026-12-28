@@ -68,6 +68,8 @@ const btnStaffClose = document.getElementById('btn-staff-close');
 const btnStaffSave = document.getElementById('btn-staff-save');
 
 const IS_STATIC_GH_PAGES = window.location.hostname.endsWith('github.io');
+const DEFAULT_GDRIVE_BRIDGE_URL =
+  'https://script.google.com/macros/s/AKfycbwf3Zr6q8uTrK3wp7WEvRc1YnaBDW1p9bHVEE-6XNtxjIhCKwCEYm3j66P6VX2VAX95/exec';
 
 // State
 const sound = new StudioSoundEngine();
@@ -526,7 +528,7 @@ async function handleSaveAndShowInstantQr() {
     const directBridgeUrl =
       localStorage.getItem('vas_gdrive_bridge_url') ||
       import.meta.env.VITE_GDRIVE_BRIDGE_URL ||
-      '';
+      DEFAULT_GDRIVE_BRIDGE_URL;
     const cleanJpg = jpgBase64.includes(',') ? jpgBase64.split(',')[1] : jpgBase64;
     const cleanGif = gifBase64.includes(',') ? gifBase64.split(',')[1] : gifBase64;
 
@@ -755,7 +757,7 @@ function openStaffSetupModal() {
   staffBridgeInput.value =
     localStorage.getItem('vas_gdrive_bridge_url') ||
     import.meta.env.VITE_GDRIVE_BRIDGE_URL ||
-    '';
+    DEFAULT_GDRIVE_BRIDGE_URL;
   staffModal.classList.remove('hidden');
 }
 
