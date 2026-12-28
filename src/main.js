@@ -53,12 +53,21 @@ const btnSoundToggle = document.getElementById('btn-sound-toggle');
 
 const qrModal = document.getElementById('qr-modal');
 const qrCodeCanvas = document.getElementById('qr-code-canvas');
+const qrLoadingOverlay = document.getElementById('qr-loading-overlay');
 const qrMiniPreviewCanvas = document.getElementById('qr-mini-preview-canvas');
 const driveSyncBadge = document.getElementById('drive-sync-badge');
 const driveSyncText = document.getElementById('drive-sync-text');
 const btnExtendQr = document.getElementById('btn-extend-qr');
 const btnFinishSession = document.getElementById('btn-finish-session');
 const btnFinishLabel = document.getElementById('btn-finish-label');
+
+const brandHeader = document.getElementById('brand-header');
+const staffModal = document.getElementById('staff-modal');
+const staffBridgeInput = document.getElementById('staff-bridge-input');
+const btnStaffClose = document.getElementById('btn-staff-close');
+const btnStaffSave = document.getElementById('btn-staff-save');
+
+const IS_STATIC_GH_PAGES = window.location.hostname.endsWith('github.io');
 
 // State
 const sound = new StudioSoundEngine();
@@ -471,20 +480,27 @@ async function handleSaveAndShowInstantQr() {
     slotSources: slots.map((s) => s.still)
   });
 
-  // 2. Generate Cloudflare Pickup QR Code locally in < 10ms (ZERO network wait!)
-  await QRCode.toCanvas(qrCodeCanvas, pickupUrl, {
-    width: 240,
-    margin: 1,
-    errorCorrectionLevel: 'M',
-    color: {
-      dark: '#112E30',
-      light: '#FFFFFF'
-    }
-  });
+  // 2. On Cloudflare Pages / Local Server: render instant <10ms /p/:id QR Code.
+  //    On static GitHub Pages: show crisp loading spinner until Google Drive folderUrl returns (~1.8s).
+  if (IS_STATIC_GH_PAGES) {
+    qrLoadingOverlay.classList.remove('hidden');
+  } else {
+    qrLoadingOverlay.classList.add('hidden');
+    await QRCode.toCanvas(qrCodeCanvas, pickupUrl, {
+      width: 240,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#112E30',
+        light: '#FFFFFF'
+      }
+    });
+  }
 
   // 3. Show QR Modal Immediately + Start Unattended 60s Auto-Reset Timer
   driveSyncBadge.className = 'drive-sync-badge syncing';
   driveSyncText.textContent = 'กำลังซิงก์ Google Drive...';
+  driveSyncBadge.onclick = null;
   qrModal.classList.remove('hidden');
   startQrAutoResetCountdown();
 
@@ -507,7 +523,6 @@ async function handleSaveAndShowInstantQr() {
       gifBase64
     });
 
-    // Upload to Cloudflare Function / Server -> Google Drive (or Direct Bridge on static hosts)
     const directBridgeUrl =
       localStorage.getItem('vas_gdrive_bridge_url') ||
       import.meta.env.VITE_GDRIVE_BRIDGE_URL ||
@@ -515,27 +530,48 @@ async function handleSaveAndShowInstantQr() {
     const cleanJpg = jpgBase64.includes(',') ? jpgBase64.split(',')[1] : jpgBase64;
     const cleanGif = gifBase64.includes(',') ? gifBase64.split(',')[1] : gifBase64;
 
+    if (IS_STATIC_GH_PAGES && !directBridgeUrl) {
+      qrLoadingOverlay.classList.add('hidden');
+      await QRCode.toCanvas(qrCodeCanvas, 'https://drive.google.com/drive/folders/10UVEz-T48GSmI1Nq1OQgdkFI4FNL3saC', {
+        width: 240,
+        margin: 1,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#112E30', light: '#FFFFFF' }
+      });
+      driveSyncBadge.className = 'drive-sync-badge error';
+      driveSyncText.textContent = 'แตะตั้งค่าลิงก์ Google Drive';
+      driveSyncBadge.onclick = () => openStaffSetupModal();
+      return;
+    }
+
     let uploaded = null;
     let lastErr = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         let data = null;
-        const res = await fetch('/api/save-session', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sessionId,
-            toneId: selectedTone,
-            filterId: selectedFilter,
-            jpgBase64,
-            gifBase64
-          })
-        });
 
-        if (res.ok) {
-          data = await res.json();
-        } else if (directBridgeUrl) {
-          // Static HTTPS host mode (e.g., GitHub Pages): post text/plain directly to Google Apps Script (no CORS preflight)
+        if (!IS_STATIC_GH_PAGES) {
+          const res = await fetch('/api/save-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sessionId,
+              toneId: selectedTone,
+              filterId: selectedFilter,
+              jpgBase64,
+              gifBase64
+            })
+          });
+          if (res.ok) {
+            data = await res.json();
+          } else if (!directBridgeUrl) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(errBody.error || `HTTP ${res.status}`);
+          }
+        }
+
+        if (!data && directBridgeUrl) {
+          // Static HTTPS host mode (GitHub Pages): post text/plain directly to Google Apps Script (no CORS preflight)
           const bRes = await fetch(directBridgeUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -554,10 +590,8 @@ async function handleSaveAndShowInstantQr() {
               errorCorrectionLevel: 'M',
               color: { dark: '#112E30', light: '#FFFFFF' }
             });
+            qrLoadingOverlay.classList.add('hidden');
           }
-        } else {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || `HTTP ${res.status}`);
         }
 
         if (!data?.ok) {
@@ -573,10 +607,12 @@ async function handleSaveAndShowInstantQr() {
 
     if (!uploaded) throw lastErr || new Error('Upload failed');
 
+    qrLoadingOverlay.classList.add('hidden');
     driveSyncBadge.className = 'drive-sync-badge ready';
     driveSyncText.textContent = 'พร้อมดาวน์โหลด • Google Drive';
   } catch (err) {
     console.error('[Drive Sync Error]', err);
+    qrLoadingOverlay.classList.add('hidden');
     driveSyncBadge.className = 'drive-sync-badge error';
     driveSyncText.textContent = 'ซิงก์ขัดข้อง • แตะเพื่อลองใหม่';
     driveSyncBadge.onclick = () => {
@@ -711,11 +747,60 @@ btnFinishSession.addEventListener('click', () => {
   resetSessionToCamera();
 });
 
+// Hidden Staff Setup (5 rapid taps on top-left VAS CENTER™ logo)
+let logoTapCount = 0;
+let logoTapTimer = null;
+
+function openStaffSetupModal() {
+  staffBridgeInput.value =
+    localStorage.getItem('vas_gdrive_bridge_url') ||
+    import.meta.env.VITE_GDRIVE_BRIDGE_URL ||
+    '';
+  staffModal.classList.remove('hidden');
+}
+
+brandHeader.addEventListener('click', () => {
+  logoTapCount++;
+  clearTimeout(logoTapTimer);
+  if (logoTapCount >= 5) {
+    logoTapCount = 0;
+    openStaffSetupModal();
+    return;
+  }
+  logoTapTimer = setTimeout(() => {
+    logoTapCount = 0;
+  }, 1600);
+});
+
+btnStaffClose.addEventListener('click', () => {
+  staffModal.classList.add('hidden');
+});
+
+btnStaffSave.addEventListener('click', () => {
+  const val = staffBridgeInput.value.trim();
+  if (val) {
+    localStorage.setItem('vas_gdrive_bridge_url', val);
+  } else {
+    localStorage.removeItem('vas_gdrive_bridge_url');
+  }
+  staffModal.classList.add('hidden');
+});
+
 // Prevent pinch-zoom & double-tap zoom quirks on iPad Kiosk Safari
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 
 // Boot Kiosk
 (async function initBooth() {
+  // Support 1-click iPad link bootstrap: ?bridge=https://script.google.com/macros/s/.../exec
+  const params = new URLSearchParams(window.location.search);
+  const bridgeParam = params.get('bridge');
+  if (bridgeParam && bridgeParam.startsWith('https://script.google.com/')) {
+    localStorage.setItem('vas_gdrive_bridge_url', bridgeParam.trim());
+    params.delete('bridge');
+    const cleanUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ''}`;
+    window.history.replaceState({}, '', cleanUrl);
+  }
+
   updateLiveVideoFilterClass();
   updateSlotThumbnailsAndLeds(-1);
   await camera.start('user');

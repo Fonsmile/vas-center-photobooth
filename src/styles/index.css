@@ -782,12 +782,63 @@ button {
 }
 
 .neu-qr-pad {
+  position: relative;
   padding: 16px;
   border-radius: 24px;
   background: #FFFFFF;
   box-shadow: var(--shadow-raised-md);
   display: grid;
   place-items: center;
+}
+
+.qr-loading-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.94);
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+
+.qr-spinner {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 4px solid rgba(5, 136, 123, 0.2);
+  border-top-color: var(--vas-emerald);
+  animation: spinQr 0.8s linear infinite;
+}
+
+@keyframes spinQr {
+  to { transform: rotate(360deg); }
+}
+
+.neu-staff-dialog {
+  width: min(520px, 94vw);
+  border-radius: 28px;
+  background: var(--neu-surface);
+  box-shadow: 18px 18px 40px #B8BFCC, -16px -16px 36px #FFFFFF;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.neu-text-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 18px;
+  border: none;
+  outline: none;
+  border-radius: 16px;
+  background: var(--neu-surface);
+  box-shadow: var(--shadow-inset-sm);
+  color: var(--vas-ink);
+  font-family: var(--font-en);
+  font-size: 0.9rem;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 #qr-code-canvas {

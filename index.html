@@ -227,6 +227,9 @@
         <h2 id="qr-modal-title" class="qr-title">สแกนรับรูป JPG &amp; GIF</h2>
 
         <div class="neu-qr-pad">
+          <div id="qr-loading-overlay" class="qr-loading-overlay hidden" aria-hidden="true">
+            <div class="qr-spinner"></div>
+          </div>
           <canvas id="qr-code-canvas" width="256" height="256"></canvas>
         </div>
 
@@ -241,6 +244,25 @@
             <span id="btn-finish-label">เสร็จสิ้น (60)</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Staff Setup Modal (Opens via 5 rapid taps on VAS CENTER™ logo) -->
+  <div id="staff-modal" class="qr-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="staff-modal-title">
+    <div class="neu-staff-dialog">
+      <h2 id="staff-modal-title" class="qr-title">ตั้งค่าลิงก์ Google Drive</h2>
+      <input
+        type="url"
+        id="staff-bridge-input"
+        class="neu-text-input"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <div class="qr-dialog-actions">
+        <button type="button" id="btn-staff-close" class="btn-secondary-neu btn-compact">ปิด</button>
+        <button type="button" id="btn-staff-save" class="btn-primary-vas btn-finish">บันทึก</button>
       </div>
     </div>
   </div>
